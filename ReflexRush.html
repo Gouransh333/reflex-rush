@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ Reflex Rush V3 ⚡</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0a0f1e;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+
+  /* ── Layout ── */
+  .rr-root { max-width: 720px; margin: 0 auto; }
+
+  /* ── Top bar ── */
+  .top-bar {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+    margin-bottom: 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: #facc15;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-icon i { font-size: 24px; color: #78350f; }
+  .brand-title { font-size: 22px; font-weight: 600; color: #f1f5f9; }
+  .brand-sub { font-size: 12px; color: #64748b; margin-top: 1px; }
+
+  .conn-badge {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 14px; border-radius: 20px;
+    border: 1px solid #1e293b;
+    background: #0f172a;
+    font-size: 13px; color: #94a3b8;
+  }
+  .conn-dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; transition: background .3s; }
+  .conn-dot.online  { background: #22c55e; box-shadow: 0 0 6px #22c55e88; }
+  .conn-dot.offline { background: #ef4444; }
+
+  /* ── Stat cards ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-bottom: 16px;
+  }
+  .stat-card {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .stat-label {
+    font-size: 11px; color: #475569;
+    text-transform: uppercase; letter-spacing: .07em; margin-bottom: 5px;
+  }
+  .stat-value { font-size: 26px; font-weight: 600; color: #e2e8f0; }
+  .stat-value.accent { color: #f59e0b; }
+
+  /* ── Arena ── */
+  .arena {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 20px; padding: 22px;
+    margin-bottom: 16px;
+  }
+  .arena-top {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap; gap: 10px; margin-bottom: 22px;
+  }
+  .arena-label { font-size: 13px; color: #475569; font-weight: 500; }
+
+  .mode-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mode-pill {
+    display: flex; align-items: center; gap: 7px;
+    padding: 7px 16px; border-radius: 20px;
+    border: 1px solid #1e293b;
+    background: #111827;
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    color: #64748b; transition: all .18s;
+    user-select: none;
+  }
+  .mode-pill:hover { border-color: #334155; color: #cbd5e1; }
+  .mode-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-nova  { background: #38bdf8; }
+  .dot-titan { background: #f97316; }
+  .dot-omega { background: #ef4444; }
+  .mode-pill.active-nova  { border-color: #0ea5e9; background: #082f49; color: #7dd3fc; }
+  .mode-pill.active-titan { border-color: #f97316; background: #431407; color: #fdba74; }
+  .mode-pill.active-omega { border-color: #ef4444; background: #450a0a; color: #fca5a5; }
+
+  /* ── Stage ── */
+  .arena-stage {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 18px;
+  }
+
+  .status-ring {
+    width: 150px; height: 150px; border-radius: 50%;
+    border: 3px solid #1e293b;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    cursor: pointer; transition: border-color .2s, box-shadow .2s;
+    background: #111827; position: relative;
+  }
+  .status-ring.state-ready  { border-color: #22c55e; box-shadow: 0 0 0 8px #22c55e11; }
+  .status-ring.state-tap    { border-color: #ef4444; box-shadow: 0 0 0 12px #ef444422; animation: tapPulse .65s infinite; }
+  .status-ring.state-early  { border-color: #f59e0b; box-shadow: 0 0 0 8px #f59e0b11; }
+  .status-ring.state-result { border-color: #a78bfa; box-shadow: 0 0 0 8px #a78bfa11; }
+
+  @keyframes tapPulse {
+    0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,.4); }
+    50%      { box-shadow: 0 0 0 16px rgba(239,68,68,0); }
+  }
+
+  .ring-icon { font-size: 32px; color: #475569; margin-bottom: 2px; transition: color .2s; }
+  .state-ready  .ring-icon { color: #22c55e; }
+  .state-tap    .ring-icon { color: #ef4444; }
+  .state-early  .ring-icon { color: #f59e0b; }
+  .state-result .ring-icon { color: #a78bfa; }
+
+  .ring-label { font-size: 12px; font-weight: 600; letter-spacing: .06em; color: #64748b; }
+  .ring-ms    { font-size: 20px; font-weight: 600; color: #e2e8f0; display: none; margin-top: 2px; }
+
+  .start-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 11px 28px;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    background: #111827;
+    font-size: 14px; font-weight: 600;
+    color: #e2e8f0; cursor: pointer;
+    transition: all .15s;
+  }
+  .start-btn:hover   { background: #1e293b; border-color: #475569; }
+  .start-btn:active  { transform: scale(.97); }
+  .start-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .coach-strip {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 16px; border-radius: 10px;
+    background: #111827; border: 1px solid #1e293b;
+    font-size: 13px; color: #64748b;
+    width: 100%; max-width: 380px; text-align: center;
+  }
+  .coach-strip i { color: #475569; font-size: 16px; flex-shrink: 0; }
+
+  /* ── Two col ── */
+  .two-col {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px; margin-bottom: 16px;
+  }
+  .panel {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 16px; padding: 18px;
+  }
+  .panel-title {
+    font-size: 12px; font-weight: 600; color: #475569;
+    text-transform: uppercase; letter-spacing: .06em;
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 14px;
+  }
+  .panel-title i { font-size: 15px; }
+
+  .rank-name { font-size: 20px; font-weight: 600; color: #e2e8f0; margin-bottom: 4px; }
+  .rank-detail { font-size: 12px; color: #475569; }
+
+  .badges-list { display: flex; flex-direction: column; gap: 6px; }
+  .badge-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 8px;
+    background: #111827; border: 1px solid #1e293b;
+    font-size: 12px; color: #475569;
+    transition: all .2s;
+  }
+  .badge-item i { font-size: 14px; }
+  .badge-thresh { margin-left: auto; font-size: 11px; opacity: .5; }
+  .badge-item.earned {
+    border-color: #7c3aed; background: #2e1065;
+    color: #c4b5fd;
+  }
+  .badge-item.earned .badge-thresh { opacity: .7; }
+
+  /* ── Chart ── */
+  .chart-wrap {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 16px; padding: 18px;
+    margin-bottom: 16px;
+  }
+  .chart-header {
+    display: flex; align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .chart-title {
+    font-size: 12px; font-weight: 600; color: #475569;
+    text-transform: uppercase; letter-spacing: .06em;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .chart-title i { font-size: 15px; }
+  .chart-avg { font-size: 12px; color: #475569; }
+
+  /* ── Log ── */
+  .log-panel {
+    background: #0f172a; border: 1px solid #1e293b;
+    border-radius: 16px; padding: 18px;
+  }
+  .log-list {
+    max-height: 210px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 5px;
+    margin-top: 4px;
+  }
+  .log-list::-webkit-scrollbar { width: 4px; }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .log-list::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+
+  .log-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px; border-radius: 8px;
+    background: #111827; font-size: 12px; color: #64748b;
+    border: 1px solid transparent;
+  }
+  .log-time { opacity: .45; min-width: 58px; font-size: 11px; flex-shrink: 0; }
+  .log-item.log-record { background: #2e1065; color: #c4b5fd; border-color: #4c1d95; }
+  .log-item.log-early  { background: #422006; color: #fcd34d; border-color: #78350f; }
+  .log-item.log-tap    { background: #052e16; color: #86efac; border-color: #14532d; }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed; top: 20px; left: 50%;
+    transform: translateX(-50%) translateY(-90px);
+    background: #22c55e; color: #14532d;
+    font-size: 14px; font-weight: 600;
+    padding: 11px 22px; border-radius: 20px;
+    z-index: 9999;
+    display: flex; align-items: center; gap: 8px;
+    transition: transform .38s cubic-bezier(.34,1.56,.64,1);
+    pointer-events: none;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ── Responsive ── */
+  @media (max-width: 520px) {
+    .stat-grid   { grid-template-columns: repeat(2,1fr); }
+    .two-col     { grid-template-columns: 1fr; }
+    .arena-top   { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast">
+  <i class="ti ti-trophy"></i> New record!
+</div>
+
+<div class="rr-root">
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-icon"><i class="ti ti-bolt"></i></div>
+      <div>
+        <div class="brand-title">Reflex Rush</div>
+        <div class="brand-sub">IoT Reaction Trainer · NodeMCU</div>
+      </div>
+    </div>
+    <div class="conn-badge">
+      <span class="conn-dot" id="connDot"></span>
+      <span id="connLabel">Connecting…</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-label">Current</div>
+      <div class="stat-value accent" id="statCurrent">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Best</div>
+      <div class="stat-value" id="statBest">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Attempts</div>
+      <div class="stat-value" id="statAttempts">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Streak</div>
+      <div class="stat-value" id="statStreak">0</div>
+    </div>
+  </div>
+
+  <!-- Arena -->
+  <div class="arena">
+    <div class="arena-top">
+      <span class="arena-label">Difficulty</span>
+      <div class="mode-pills">
+        <div class="mode-pill active-nova" id="pillNova" onclick="setMode('NOVA',this)">
+          <span class="mode-dot dot-nova"></span>Nova
+        </div>
+        <div class="mode-pill" id="pillTitan" onclick="setMode('TITAN',this)">
+          <span class="mode-dot dot-titan"></span>Titan
+        </div>
+        <div class="mode-pill" id="pillOmega" onclick="setMode('OMEGA',this)">
+          <span class="mode-dot dot-omega"></span>Omega
+        </div>
+      </div>
+    </div>
+
+    <div class="arena-stage">
+      <div class="status-ring state-ready" id="statusRing" onclick="react()">
+        <i class="ti ti-bolt ring-icon" id="ringIcon"></i>
+        <div class="ring-label" id="ringLabel">READY</div>
+        <div class="ring-ms" id="ringMs"></div>
+      </div>
+      <button class="start-btn" id="startBtn" onclick="startGame()">
+        <i class="ti ti-player-play"></i> Start mission
+      </button>
+      <div class="coach-strip">
+        <i class="ti ti-robot"></i>
+        <span id="coachText">Select a mode and start your mission</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rank + Badges -->
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title"><i class="ti ti-medal"></i> Your rank</div>
+      <div class="rank-name" id="rankName">Rookie</div>
+      <div class="rank-detail" id="rankDetail">No attempts yet</div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><i class="ti ti-award"></i> Rank tiers</div>
+      <div class="badges-list" id="badgesList">
+        <div class="badge-item" data-thresh="9999"><i class="ti ti-turtle"></i>Rookie<span class="badge-thresh">any</span></div>
+        <div class="badge-item" data-thresh="499"><i class="ti ti-run"></i>Fast Human<span class="badge-thresh">&lt;500ms</span></div>
+        <div class="badge-item" data-thresh="349"><i class="ti ti-target"></i>Sharp Shooter<span class="badge-thresh">&lt;350ms</span></div>
+        <div class="badge-item" data-thresh="249"><i class="ti ti-rocket"></i>Elite Gamer<span class="badge-thresh">&lt;250ms</span></div>
+        <div class="badge-item" data-thresh="179"><i class="ti ti-bolt"></i>Lightning God<span class="badge-thresh">&lt;180ms</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-wrap">
+    <div class="chart-header">
+      <div class="chart-title"><i class="ti ti-chart-line"></i> Reaction history</div>
+      <span class="chart-avg" id="chartAvg"></span>
+    </div>
+    <canvas id="chart" height="130"></canvas>
+  </div>
+
+  <!-- Log -->
+  <div class="log-panel">
+    <div class="panel-title"><i class="ti ti-list"></i> Mission log</div>
+    <div class="log-list" id="log"></div>
+  </div>
+
+</div><!-- /.rr-root -->
+
+<script>
+  // ── CONFIG (unchanged) ──────────────────────────────────────────
+  const NODEMCU_IP = "192.168.29.130"; // CHANGE TO YOUR CURRENT IP
+
+  // ── State ──────────────────────────────────────────────────────
+  let mode     = "NOVA";
+  let active   = false;
+  let waiting  = false;
+  let startTime = 0;
+  let attempts  = 0;
+  let streak    = 0;
+  let best      = null;
+
+  const labels = [];
+  const scores = [];
+
+  // ── Chart ──────────────────────────────────────────────────────
+  const chart = new Chart(document.getElementById("chart"), {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Reaction time (ms)",
+        data: scores,
+        borderWidth: 2,
+        borderColor: "#a78bfa",
+        backgroundColor: "rgba(167,139,250,.07)",
+        pointBackgroundColor: "#a78bfa",
+        pointRadius: 4,
+        tension: .35,
+        fill: true
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: { font: { size: 11 }, color: "#475569" }
+        },
+        y: {
+          grid: { color: "rgba(255,255,255,.05)" },
+          ticks: { font: { size: 11 }, color: "#475569" }
+        }
+      }
+    }
+  });
+
+  // ── Helpers ────────────────────────────────────────────────────
+  function addLog(msg, type = "") {
+    const log = document.getElementById("log");
+    const div = document.createElement("div");
+    div.className = "log-item" + (type ? " log-" + type : "");
+    const t = new Date().toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", second:"2-digit" });
+    div.innerHTML = `<span class="log-time">${t}</span><span>${msg}</span>`;
+    log.prepend(div);
+  }
+
+  function showToast() {
+    const t = document.getElementById("toast");
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2800);
+  }
+
+  function setRing(state, iconClass, label, ms) {
+    const ring  = document.getElementById("statusRing");
+    const icon  = document.getElementById("ringIcon");
+    const lbl   = document.getElementById("ringLabel");
+    const msEl  = document.getElementById("ringMs");
+    ring.className = "status-ring state-" + state;
+    icon.className = "ti " + iconClass + " ring-icon";
+    lbl.textContent = label;
+    if (ms != null) { msEl.style.display = "block"; msEl.textContent = ms + " ms"; }
+    else              { msEl.style.display = "none"; }
+  }
+
+  // ── setMode (unchanged logic) ──────────────────────────────────
+  function setMode(m, el) {
+    mode = m;
+    ["pillNova","pillTitan","pillOmega"].forEach(id =>
+      document.getElementById(id).className = "mode-pill"
+    );
+    const map = {
+      NOVA:  ["pillNova",  "active-nova",  "Nova AI ready — Training mode"],
+      TITAN: ["pillTitan", "active-titan", "Titan AI — Stay focused"],
+      OMEGA: ["pillOmega", "active-omega", "Omega AI — Maximum pressure"]
+    };
+    const [pillId, cls, msg] = map[m];
+    document.getElementById(pillId).className = "mode-pill " + cls;
+    document.getElementById("coachText").textContent = msg;
+    addLog(m + " AI selected");
+  }
+
+  // ── startGame (unchanged logic) ────────────────────────────────
+  function startGame() {
+    if (active) return;
+    active  = true;
+    waiting = true;
+    document.getElementById("startBtn").disabled = true;
+    setRing("ready", "ti-clock", "GET READY…", null);
+    addLog("Mission started");
+    fetch("http://" + NODEMCU_IP + "/ready").catch(() => {});
+
+    let delay = 3000;
+    if (mode === "TITAN") delay = 2000;
+    if (mode === "OMEGA") delay = 1000 + Math.random() * 1000;
+
+    setTimeout(() => {
+      waiting   = false;
+      startTime = Date.now();
+      setRing("tap", "ti-hand-stop", "TAP NOW!", null);
+      addLog("Tap signal issued", "tap");
+      fetch("http://" + NODEMCU_IP + "/tapnow").catch(() => {});
+    }, delay);
+  }
+
+  // ── react (unchanged logic) ────────────────────────────────────
+  function react() {
+    if (!active) return;
+
+    if (waiting) {
+      setRing("early", "ti-alert-triangle", "TOO EARLY", null);
+      document.getElementById("startBtn").disabled = false;
+      active  = false;
+      streak  = 0;
+      document.getElementById("statStreak").textContent = streak;
+      document.getElementById("coachText").textContent = "Too early! Wait for the signal.";
+      addLog("Too early — penalty!", "early");
+      return;
+    }
+
+    const score = Date.now() - startTime;
+    attempts++;
+    document.getElementById("statCurrent").textContent = score + " ms";
+    document.getElementById("statAttempts").textContent = attempts;
+
+    if (best === null || score < best) {
+      best = score;
+      document.getElementById("statBest").textContent = best + " ms";
+      showToast();
+      addLog("🏆 New record: " + score + " ms", "record");
+    }
+
+    streak = score < 350 ? streak + 1 : 0;
+    document.getElementById("statStreak").textContent = streak;
+
+    let rankText = "Rookie";
+    if (score < 500) rankText = "Fast Human";
+    if (score < 350) rankText = "Sharp Shooter";
+    if (score < 250) rankText = "Elite Gamer";
+    if (score < 180) rankText = "Lightning God";
+
+    document.getElementById("rankName").textContent   = rankText;
+    document.getElementById("rankDetail").textContent = score + " ms · attempt " + attempts;
+
+    document.querySelectorAll("#badgesList .badge-item").forEach(b => {
+      b.classList.remove("earned");
+      if (best !== null && best <= parseInt(b.dataset.thresh))
+        b.classList.add("earned");
+    });
+
+    const coachMsg =
+      score < 250 ? "Incredible reflexes! You're elite." :
+      score < 400 ? "Excellent reaction time!" :
+                    "Keep practicing — you'll get there.";
+    document.getElementById("coachText").textContent = coachMsg;
+
+    setRing("result", "ti-check", rankText, score);
+    document.getElementById("startBtn").disabled = false;
+
+    labels.push("A" + attempts);
+    scores.push(score);
+    if (labels.length > 20) { labels.shift(); scores.shift(); }
+    chart.update();
+
+    const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    document.getElementById("chartAvg").textContent = "Avg: " + avg + " ms";
+
+    addLog("Reaction: " + score + " ms");
+    fetch("http://" + NODEMCU_IP + "/reset").catch(() => {});
+    active = false;
+  }
+
+  // ── readTouch — unchanged polling logic ────────────────────────
+  async function readTouch() {
+    try {
+      const response = await fetch("http://" + NODEMCU_IP + "/data");
+      const data     = await response.json();
+      document.getElementById("connDot").className   = "conn-dot online";
+      document.getElementById("connLabel").textContent = "NodeMCU connected";
+      if (data.touch === 1) react();
+    } catch (e) {
+      document.getElementById("connDot").className   = "conn-dot offline";
+      document.getElementById("connLabel").textContent = "NodeMCU offline";
+    }
+  }
+
+  setInterval(readTouch, 50); // unchanged — 50ms polling
+  addLog("System ready");
+</script>
+</body>
+</html>
